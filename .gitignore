@@ -1,0 +1,23 @@
+# ---- 词典数据：体积大且来自上游，不入库 ----
+# 重新获取：curl -L -o data/ecdict.csv \
+#   https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv
+data/ecdict.csv
+data/ecdict.db
+
+# ---- 发音模型与缓存：由「安装发音包.command」下载 / 生成 ----
+data/models/
+data/tts-cache/
+data/logs/
+
+# 保留 data 目录本身（空目录 git 不跟踪）
+!data/.gitkeep
+
+# ---- Python 依赖：用 requirements.txt 重装 ----
+.venv/
+__pycache__/
+*.py[cod]
+
+# ---- 系统垃圾 ----
+.DS_Store
+*.swp
+*~

@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fdf8f3">
+<title>小小词典</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<style>
+/* ============ 主题变量 ============ */
+:root{
+  --scale: 1;                 /* 全局字号缩放，A+ / A- 控制 */
+  --paper: #fdf8f3;
+  --paper-2: #fffdfa;
+  --ink: #23283a;
+  --ink-soft: #5b6172;
+  --ink-faint: #8d93a3;
+  --line: #ecdfd2;
+  --accent: #e0663d;
+  --accent-soft: #fbe9e1;
+  --teal: #2f7d75;
+  --teal-soft: #e2f1ee;
+  --gold: #c9962b;
+  --shadow: 0 1px 2px rgba(60,40,20,.05), 0 12px 32px -12px rgba(60,40,20,.18);
+  --radius: 22px;
+  --font-en: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --font-zh: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+html[data-theme="night"]{
+  --paper:#161a24; --paper-2:#1e2531; --ink:#eef1f7; --ink-soft:#b9c0d0;
+  --ink-faint:#828b9e; --line:#2b3444; --accent:#ff8a5c; --accent-soft:#33241d;
+  --teal:#5fc4b8; --teal-soft:#1b3230; --gold:#e6b74a;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 16px 40px -16px rgba(0,0,0,.7);
+}
+
+*{box-sizing:border-box}
+html{font-size:calc(16px * var(--scale)); -webkit-text-size-adjust:100%}
+body{
+  margin:0; min-height:100vh; color:var(--ink); background:var(--paper);
+  font-family:var(--font-zh);
+  background-image:
+    radial-gradient(1200px 600px at 15% -10%, rgba(224,102,61,.07), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(47,125,117,.07), transparent 55%);
+  background-attachment:fixed;
+  transition:background-color .25s, color .25s;
+  padding-bottom:5rem;
+}
+button{font-family:inherit; cursor:pointer}
+::selection{background:var(--accent-soft); color:var(--accent)}
+
+/* ============ 顶栏 ============ */
+header{
+  position:sticky; top:0; z-index:30; backdrop-filter:blur(14px);
+  background:color-mix(in srgb, var(--paper) 82%, transparent);
+  border-bottom:1px solid var(--line);
+}
+.bar{max-width:56rem; margin:0 auto; padding:.7rem 1.15rem; display:flex; align-items:center; gap:.75rem}
+.brand{display:flex; align-items:baseline; gap:.55rem; margin-right:auto; min-width:0}
+.brand b{font-size:1.15rem; letter-spacing:.02em; white-space:nowrap}
+.brand span{font-size:.72rem; color:var(--ink-faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+/* 点标题回首页 */
+.brand{cursor:pointer; user-select:none; border-radius:12px; padding:.18rem .4rem; margin-left:-.4rem;
+       transition:background .15s, transform .1s}
+.brand:hover{background:var(--accent-soft)}
+.brand:active{transform:scale(.98)}
+.brand:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.tools{display:flex; gap:.35rem; flex-shrink:0}
+.tool{
+  border:1px solid var(--line); background:var(--paper-2); color:var(--ink-soft);
+  height:2.25rem; min-width:2.25rem; padding:0 .6rem; border-radius:12px;
+  display:inline-flex; align-items:center; justify-content:center; gap:.3rem;
+  font-size:.85rem; transition:.15s; box-shadow:0 1px 0 rgba(0,0,0,.02);
+}
+.tool:hover{border-color:var(--accent); color:var(--accent); transform:translateY(-1px)}
+.tool:active{transform:translateY(0)}
+.tool .lbl{font-size:.74rem; color:var(--ink-faint)}
+
+/* ============ 搜索区 ============ */
+main{max-width:56rem; margin:0 auto; padding:1.6rem 1.15rem 0}
+.searchwrap{position:relative; margin-bottom:1.5rem}
+.searchbox{
+  display:flex; align-items:center; gap:.7rem; background:var(--paper-2);
+  border:2px solid var(--line); border-radius:var(--radius); padding:.35rem .5rem .35rem 1.05rem;
+  box-shadow:var(--shadow); transition:border-color .18s, box-shadow .18s;
+}
+.searchbox:focus-within{border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft), var(--shadow)}
+.searchbox .ico{font-size:1.15rem; opacity:.45; flex-shrink:0}
+#q{
+  flex:1; min-width:0; border:0; outline:0; background:transparent; color:var(--ink);
+  font-family:var(--font-en); font-size:1.75rem; padding:.55rem 0; letter-spacing:.01em;
+}
+#q::placeholder{color:var(--ink-faint); font-family:var(--font-zh); font-size:1.15rem}
+#clear{border:0;background:transparent;color:var(--ink-faint);font-size:1.15rem;padding:.3rem .45rem;border-radius:10px;display:none}
+#clear:hover{color:var(--accent); background:var(--accent-soft)}
+#q:not(:placeholder-shown) ~ #clear{display:block}
+
+.suggest{
+  position:absolute; left:0; right:0; top:calc(100% + .5rem); z-index:20;
+  background:var(--paper-2); border:1px solid var(--line); border-radius:16px;
+  box-shadow:var(--shadow); overflow:hidden; display:none;
+}
+.suggest.open{display:block}
+.suggest .row{
+  display:flex; align-items:baseline; gap:.6rem; padding:.6rem .95rem; cursor:pointer;
+  border-bottom:1px solid color-mix(in srgb,var(--line) 55%, transparent);
+}
+.suggest .row:last-child{border-bottom:0}
+.suggest .row.on{background:var(--accent-soft)}
+.suggest .w{font-family:var(--font-en); font-size:1.12rem; font-weight:600; white-space:nowrap}
+.suggest .p{font-size:.78rem; color:var(--ink-faint); white-space:nowrap; font-family:var(--font-en)}
+.suggest .g{font-size:.85rem; color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-left:auto}
+.suggest .none{padding:1rem .95rem; color:var(--ink-faint); font-size:.9rem}
+.suggest .hint{padding:.45rem .95rem .35rem; font-size:.72rem; color:var(--ink-faint);
+  background:color-mix(in srgb, var(--line) 22%, transparent); letter-spacing:.02em}
+
+/* ============ 首页 ============ */
+.hello{padding:2.2rem .2rem 1rem}
+.hello h2{margin:0 0 .4rem; font-size:1.5rem; letter-spacing:.01em}
+.hello p{margin:0; color:var(--ink-soft); font-size:.95rem; line-height:1.7}
+.starter{margin:1.6rem 0 0; display:flex; flex-wrap:wrap; gap:.5rem}
+.chip{
+  border:1px solid var(--line); background:var(--paper-2); color:var(--ink-soft);
+  padding:.42rem .85rem; border-radius:999px; font-size:.9rem; transition:.15s;
+}
+.chip:hover{border-color:var(--accent); color:var(--accent); background:var(--accent-soft)}
+.section-label{
+  margin:2.2rem 0 .7rem; font-size:.75rem; letter-spacing:.18em;
+  color:var(--ink-faint); text-transform:uppercase;
+}
+.grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(11rem,1fr)); gap:.6rem}
+.mini{
+  text-align:left; border:1px solid var(--line); background:var(--paper-2);
+  border-radius:16px; padding:.75rem .9rem; transition:.15s; overflow:hidden;
+}
+.mini:hover{border-color:var(--accent); transform:translateY(-2px); box-shadow:var(--shadow)}
+.mini b{display:block; font-family:var(--font-en); font-size:1.12rem; margin-bottom:.18rem}
+.mini span{display:block; font-size:.8rem; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+/* ============ 词条卡片 ============ */
+.card{
+  background:var(--paper-2); border:1px solid var(--line); border-radius:26px;
+  padding:1.7rem 1.9rem 1.9rem; box-shadow:var(--shadow);
+  animation:rise .28s cubic-bezier(.2,.7,.3,1) both;
+}
+@keyframes rise{from{opacity:0; transform:translateY(8px)}to{opacity:1; transform:none}}
+.card-head{display:flex; align-items:flex-start; gap:1rem; flex-wrap:wrap}
+.headword{
+  margin:0; font-family:var(--font-en); font-weight:700; line-height:1.05;
+  font-size:3.4rem; letter-spacing:-.01em; word-break:break-word;
+}
+.headword .dim{color:var(--ink-faint); font-weight:400}
+.pron{display:flex; align-items:center; gap:.55rem; margin-top:.55rem; flex-wrap:wrap}
+.phon{font-family:var(--font-en); font-size:1.15rem; color:var(--ink-soft)}
+.speak{
+  /* 青绿系，但把饱和度调淡：往纸色里兑一点，日夜模式都自动适配 */
+  border:1px solid var(--line); background:var(--paper);
+  color: var(--teal);                                          /* 老浏览器兜底 */
+  color: color-mix(in srgb, var(--teal) 70%, var(--paper));    /* 兑淡后的青绿 */
+  padding:.34rem .82rem; border-radius:12px;                   /* 圆润小长方形，宽度随文字 */
+  font-family:var(--font-zh); font-size:.86rem; line-height:1.15; letter-spacing:.02em;
+  white-space:nowrap; cursor:pointer; transition:.15s;
+}
+.speak:hover{background:var(--teal-soft); border-color:var(--teal); color:var(--teal)}
+.speak:active{transform:scale(.97)}
+.speak.busy{opacity:.45; cursor:progress}
+.star{margin-left:auto; display:flex; gap:.45rem; align-items:center}
+.btn-ghost{
+  border:1px solid var(--line); background:transparent; color:var(--ink-soft);
+  padding:.45rem .8rem; border-radius:12px; font-size:.85rem; transition:.15s; white-space:nowrap;
+}
+.btn-ghost:hover{border-color:var(--accent); color:var(--accent)}
+.btn-ghost.on{background:var(--gold); border-color:var(--gold); color:#fff}
+
+.tags{display:flex; flex-wrap:wrap; gap:.4rem; margin:1.1rem 0 0}
+.tag{font-size:.78rem; padding:.22rem .62rem; border-radius:999px; background:var(--teal-soft); color:var(--teal); white-space:nowrap}
+.tag.exam{background:var(--accent-soft); color:var(--accent)}
+.tag.ox{background:#f3ecdc; color:#96702a}
+.tag.stars{background:transparent; border:1px dashed var(--line); color:var(--gold); letter-spacing:.1em}
+
+.sect{margin-top:1.6rem}
+.sect h3{
+  margin:0 0 .55rem; font-size:.74rem; letter-spacing:.16em; color:var(--ink-faint);
+  font-weight:600; text-transform:uppercase; display:flex; align-items:center; gap:.5rem;
+}
+.sect h3::after{content:""; flex:1; height:1px; background:linear-gradient(90deg, var(--line), transparent)}
+
+.zh{list-style:none; margin:0; padding:0}
+.zh li{
+  display:flex; gap:.6rem; align-items:baseline; padding:.3rem 0;
+  font-size:1.45rem; line-height:1.65; letter-spacing:.005em;
+}
+.zh .pos{
+  flex-shrink:0; font-family:var(--font-en); font-size:.9rem; font-style:italic;
+  color:var(--teal); background:var(--teal-soft); border-radius:8px; padding:.05rem .45rem;
+  transform:translateY(-.12em);
+}
+.zh .note{font-size:.8rem; color:var(--ink-faint); margin-left:.35rem; white-space:nowrap}
+.zh li.net{font-size:1.05rem; color:var(--ink-faint)}
+.zh .empty{color:var(--ink-faint); font-size:1rem}
+
+.en{font-size:1.05rem; line-height:1.75; color:var(--ink-soft)}
+.en .line{padding:.15rem 0}
+details.enbox{margin-top:.9rem}
+details.enbox summary{
+  cursor:pointer; list-style:none; font-size:.85rem; color:var(--teal);
+  display:inline-flex; align-items:center; gap:.4rem; padding:.3rem 0; user-select:none;
+}
+details.enbox summary::-webkit-details-marker{display:none}
+details.enbox summary::before{content:"▸"; transition:.2s}
+details.enbox[open] summary::before{transform:rotate(90deg)}
+
+.forms{display:grid; grid-template-columns:repeat(auto-fill,minmax(12rem,1fr)); gap:.5rem}
+.form{
+  display:flex; align-items:baseline; gap:.5rem; padding:.5rem .75rem;
+  background:color-mix(in srgb, var(--line) 28%, transparent); border-radius:12px; font-size:.95rem;
+}
+.form .k{font-size:.75rem; color:var(--ink-faint); flex-shrink:0}
+.form .v{font-family:var(--font-en); font-size:1.05rem; color:var(--ink)}
+.linkword{color:var(--accent); text-decoration:none; border-bottom:1px dashed currentColor}
+.linkword:hover{background:var(--accent-soft)}
+
+.lemma{
+  margin-top:1.2rem; padding:.7rem .95rem; border-radius:14px; background:var(--teal-soft);
+  color:var(--teal); font-size:.95rem; display:flex; gap:.5rem; align-items:baseline;
+}
+.lemma b{font-family:var(--font-en); font-size:1.1rem}
+
+.variants{display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.4rem}
+.footnote{margin-top:1.6rem; font-size:.8rem; color:var(--ink-faint); line-height:1.6}
+
+/* ============ 收藏 / 历史 抽屉 ============ */
+.drawer{
+  position:fixed; inset:0; z-index:60; display:none;
+}
+.drawer.open{display:block}
+.drawer .mask{position:absolute; inset:0; background:rgba(30,20,10,.32); backdrop-filter:blur(2px)}
+.panel{
+  position:absolute; right:0; top:0; bottom:0; width:min(24rem, 88vw);
+  background:var(--paper-2); box-shadow:-20px 0 60px -20px rgba(0,0,0,.35);
+  padding:1.2rem 1.2rem 2rem; overflow:auto; animation:slide .22s ease both;
+}
+@keyframes slide{from{transform:translateX(24px); opacity:.4}to{transform:none; opacity:1}}
+.panel h3{margin:.2rem 0 1rem; font-size:1.05rem; display:flex; align-items:center}
+.panel h3 button{margin-left:auto; border:0; background:transparent; font-size:1.1rem; color:var(--ink-faint)}
+.panel .list{display:flex; flex-direction:column; gap:.15rem}
+.panel .item{
+  display:flex; align-items:baseline; gap:.6rem; padding:.55rem .6rem; border-radius:10px;
+  background:transparent; border:0; text-align:left; width:100%;
+}
+.panel .item:hover{background:var(--accent-soft)}
+.panel .item b{font-family:var(--font-en); font-size:1.02rem}
+.panel .item span{font-size:.8rem; color:var(--ink-faint); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.panel .empty{color:var(--ink-faint); font-size:.88rem; padding:.5rem .6rem}
+
+.toast{
+  position:fixed; left:50%; bottom:2rem; transform:translate(-50%,10px); opacity:0;
+  background:var(--ink); color:var(--paper-2); padding:.55rem 1rem; border-radius:999px;
+  font-size:.85rem; pointer-events:none; transition:.25s; z-index:80;
+}
+.toast.show{opacity:1; transform:translate(-50%,0)}
+
+@media (max-width:640px){
+  .headword{font-size:2.6rem}
+  .zh li{font-size:1.28rem}
+  .card{padding:1.3rem 1.15rem 1.5rem; border-radius:20px}
+  .bar{padding:.6rem .8rem}
+  main{padding:1.1rem .8rem 0}
+  .brand span{display:none}
+  #q{font-size:1.4rem}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+
+/* 中文反查结果列表 */
+.results{display:flex; flex-direction:column; gap:.55rem; margin:1.5rem 0 0}
+.results .row{
+  display:flex; align-items:baseline; gap:.55rem; flex-wrap:wrap;
+  width:100%; text-align:left; padding:.75rem 1rem;
+  border:1px solid var(--line); border-radius:16px; background:var(--paper-2);
+  cursor:pointer; transition:.15s; font:inherit; color:inherit;
+}
+.results .row:hover{border-color:var(--accent); background:var(--accent-soft)}
+.results .w{font-family:var(--font-en); font-size:1.18rem; font-weight:600}
+.results .p{font-size:.85rem; color:var(--ink-faint)}
+.results .g{flex-basis:100%; font-size:.92rem; color:var(--ink-soft)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="brand" id="brand" role="button" tabindex="0" title="回到首页"><b>📖 小小词典</b><span>ECDICT · 本地离线</span></div>
+    <div class="tools">
+      <button class="tool" id="fs-down" title="字小一点">A−</button>
+      <button class="tool" id="fs-up" title="字大一点">A+</button>
+      <button class="tool" id="star-btn" title="我的收藏">⭐<span class="lbl" id="star-count"></span></button>
+      <button class="tool" id="theme-btn" title="白天 / 夜间">🌙</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="searchwrap">
+    <div class="searchbox">
+      <span class="ico">🔍</span>
+      <input id="q" type="text" placeholder="输入英文单词或中文，比如 apple / 家" autocomplete="off"
+             autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button id="clear" title="清空">✕</button>
+    </div>
+    <div class="suggest" id="suggest"></div>
+  </div>
+
+  <div id="view"></div>
+</main>
+
+<div class="drawer" id="drawer">
+  <div class="mask" data-close></div>
+  <aside class="panel">
+    <h3><span id="drawer-title">⭐ 我的收藏</span>
+      <button data-close>✕</button></h3>
+    <div class="list" id="drawer-list"></div>
+  </aside>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   小小词典 —— 纯前端，数据来自本地 /api
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const view = $('#view');
+const input = $('#q');
+
+const suggest = $('#suggest');
+
+const LS = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('kiddict:' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('kiddict:' + k, JSON.stringify(v)); } catch {} }
+};
+
+let scale = LS.get('scale', 1);
+let stars = LS.get('stars', []);
+let recent = LS.get('history', []);
+let current = null;       // 当前词条
+let curIndex = -1;        // 联想列表选中项
+let curItems = [];        // 联想列表数据
+let abort = null;         // 请求取消
+
+/* ---------------- 字号 / 主题 ---------------- */
+function applyScale() {
+  scale = Math.min(1.75, Math.max(0.85, Math.round(scale * 100) / 100));
+  document.documentElement.style.setProperty('--scale', scale);
+  LS.set('scale', scale);
+}
+$('#fs-up').onclick = () => { scale += 0.1; applyScale(); };
+$('#fs-down').onclick = () => { scale -= 0.1; applyScale(); };
+applyScale();
+
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $('#theme-btn').textContent = t === 'night' ? '☀️' : '🌙';
+  LS.set('theme', t);
+}
+applyTheme(LS.get('theme', 'day'));
+$('#theme-btn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'night' ? 'day' : 'night');
+
+/* ---------------- 小工具 ---------------- */
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ---------------- 朗读 ---------------- */
+let voices = [];
+function loadVoices() { voices = speechSynthesis.getVoices() || []; }
+loadVoices();
+if (speechSynthesis.onvoiceschanged !== undefined) speechSynthesis.onvoiceschanged = loadVoices;
+
+function pickVoice(lang) {
+  const l = lang.toLowerCase();
+  return voices.find(v => v.lang.toLowerCase() === l)
+      || voices.find(v => v.lang.toLowerCase().startsWith(l.slice(0, 2)))
+      || null;
+}
+
+/* ---------------- 发音 ---------------- */
+/* 英文优先用服务端的 Kokoro 神经发音（/api/tts），拿不到再退回系统语音。
+   打开词条页就预取音频，孩子点「美式发音」的时候通常已经准备好了。 */
+const wordAudio = new Map();     // word -> Promise<ArrayBuffer|null>
+let audioEl = null, audioUrl = null;
+
+function prefetchWord(word) {
+  const key = word.toLowerCase();
+  if (!wordAudio.has(key)) {
+    wordAudio.set(key, fetch('/api/tts?w=' + encodeURIComponent(word))
+      .then(r => (r.ok ? r.arrayBuffer() : null))
+      .catch(() => null)
+      .then(buf => { if (!buf) wordAudio.delete(key); return buf; }));   // 失败不缓存，之后还能重试
+    if (wordAudio.size > 300) wordAudio.delete(wordAudio.keys().next().value);
+  }
+  return wordAudio.get(key);
+}
+
+async function playWord(word) {
+  const btn = $('#speak-word');
+  if (btn) btn.classList.add('busy');
+  const buf = await prefetchWord(word);
+  if (btn) btn.classList.remove('busy');
+  if (!buf) { speak(word); return; }              // 引擎没装 / 合成失败 → 系统语音
+  try { if (audioEl) audioEl.pause(); } catch (e) {}
+  if (audioUrl) URL.revokeObjectURL(audioUrl);          // 别让旧音频占着内存
+  audioUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  audioEl = new Audio(audioUrl);
+  audioEl.play().catch(() => speak(word));
+}
+
+function speak(text, lang = 'en-US', rate = 0.85) {
+  if (!('speechSynthesis' in window)) { toast('这个浏览器不支持朗读'); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const v = pickVoice(lang);
+  if (v) u.voice = v;
+  u.lang = lang; u.rate = rate; u.pitch = 1;
+  speechSynthesis.speak(u);
+}
+
+/* ---------------- 搜索联想 ---------------- */
+let debounceTimer;
+input.addEventListener('input', () => {
+  $('#clear').style.display = input.value ? 'block' : 'none';
+  clearTimeout(debounceTimer);
+  const q = input.value.trim();
+  if (!q) { closeSuggest(); return; }
+  debounceTimer = setTimeout(() => fetchSuggest(q), 110);
+});
+
+input.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); moveCur(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); moveCur(-1); }
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    const q = input.value.trim();
+    if (!q) return;
+    // 已经用方向键在列表里选中了某一项 → 直接打开它
+    if (curIndex >= 0 && curItems[curIndex]) { openWord(curItems[curIndex].word); return; }
+    // 中文输入 → 列出「释义里含这个字的词」，而不是拿中文去查英文词条
+    if (CJK_RE.test(q)) { showResults(q); return; }
+    openWord(q);
+  } else if (e.key === 'Escape') { closeSuggest(); input.blur(); }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== input) { e.preventDefault(); input.focus(); input.select(); }
+});
+
+$('#clear').onclick = () => { input.value = ''; input.focus(); closeSuggest(); };
+
+function closeSuggest() { suggest.classList.remove('open'); suggest.innerHTML = ''; curIndex = -1; curItems = []; }
+
+function moveCur(delta) {
+  if (!curItems.length) return;
+  curIndex = (curIndex + delta + curItems.length) % curItems.length;
+  [...suggest.querySelectorAll('.row')].forEach((el, i) => el.classList.toggle('on', i === curIndex));
+  const el = suggest.querySelectorAll('.row')[curIndex];
+  if (el) el.scrollIntoView({ block: 'nearest' });
+}
+
+async function fetchSuggest(q) {
+  if (abort) abort.abort();
+  abort = new AbortController();
+  try {
+    const r = await fetch('/api/search?q=' + encodeURIComponent(q) + '&limit=14', { signal: abort.signal });
+    const data = await r.json();
+    curItems = data.items || [];
+    curIndex = -1;
+    if (!curItems.length) {
+      suggest.innerHTML = '<div class="none">没有找到这个词，试试别的拼写？</div>';
+      suggest.classList.add('open');
+      return;
+    }
+    const hints = {
+      typo: `没有 “${q}” 这个词，你是不是想找：`,
+      zh: `按中文释义找到的：`,
+      contains: `包含 “${q}” 的单词：`,
+    };
+    const hint = hints[data.mode] ? `<div class="hint">${esc(hints[data.mode])}</div>` : '';
+    suggest.innerHTML = hint + curItems.map((it, i) => `
+      <div class="row" data-i="${i}" data-w="${esc(it.word)}">
+        <span class="w">${esc(it.word)}</span>
+        ${it.phonetic ? `<span class="p">/${esc(it.phonetic)}/</span>` : ''}
+        <span class="g">${esc(it.gloss)}</span>
+      </div>`).join('');
+    suggest.querySelectorAll('.row').forEach(el => {
+      el.addEventListener('mousedown', ev => { ev.preventDefault(); openWord(el.dataset.w); });
+      el.addEventListener('mouseenter', () => {
+        curIndex = +el.dataset.i;
+        [...suggest.querySelectorAll('.row')].forEach((x, i) => x.classList.toggle('on', i === curIndex));
+      });
+    });
+    suggest.classList.add('open');
+  } catch (err) {
+    if (err.name !== 'AbortError') console.error(err);
+  }
+}
+
+/* ---------------- 中文反查结果 ---------------- */
+const CJK_RE = /[\u3400-\u9fff]/;      // 汉字（含扩展 A 区）
+let resultsAbort = null;
+
+/* 输入中文时不再拿原文去查英文词条（那必然 404），而是列出释义里含它的词。 */
+async function showResults(q, push = true) {
+  q = (q || '').trim();
+  if (!q) return;
+  closeSuggest();
+  input.value = q;
+  $('#clear').style.display = 'block';
+
+  if (resultsAbort) resultsAbort.abort();
+  resultsAbort = new AbortController();
+  let data;
+  try {
+    const r = await fetch('/api/search?q=' + encodeURIComponent(q) + '&limit=40',
+                          { signal: resultsAbort.signal });
+    data = await r.json();
+  } catch (err) {
+    if (err.name !== 'AbortError') console.error(err);
+    return;
+  }
+
+  const items = data.items || [];
+  if (!items.length) {
+    view.innerHTML = `<div class="hello"><h2>没找到「${esc(q)}」</h2>
+      <p>${CJK_RE.test(q) ? '换个说法试试，或者只输入其中一个字。'
+                          : '这个词典收录了 77 万个词条，可能是拼写有误，或者它是特别生僻的词。'}</p></div>`;
+  } else {
+    view.innerHTML = `
+      <div class="hello">
+        <h2>${CJK_RE.test(q) ? `释义里有「${esc(q)}」的词` : `和「${esc(q)}」有关的词`}</h2>
+        <p>共 ${items.length} 个，点一个看完整释义。</p>
+      </div>
+      <div class="results">${items.map(it => `
+        <button class="row" data-w="${esc(it.word)}">
+          <span class="w">${esc(it.word)}</span>
+          ${it.phonetic ? `<span class="p">/${esc(it.phonetic)}/</span>` : ''}
+          <span class="g">${esc(it.gloss)}</span>
+        </button>`).join('')}</div>`;
+    view.querySelectorAll('.results .row').forEach(el => {
+      el.onclick = () => openWord(el.dataset.w);
+    });
+  }
+
+  document.title = q + ' · 小小词典';
+  if (push) history.pushState({ q }, '', '?q=' + encodeURIComponent(q));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------------- 打开词条 ---------------- */
+async function openWord(w) {
+  w = (w || '').trim();
+  if (!w) return;
+  closeSuggest();
+  input.value = w;
+  $('#clear').style.display = 'block';
+  recent = [w, ...recent.filter(x => x.toLowerCase() !== w.toLowerCase())].slice(0, 60);
+  LS.set('history', recent);
+
+  const r = await fetch('/api/word?w=' + encodeURIComponent(w));
+  const data = await r.json();
+  if (!data.ok) {
+    if (CJK_RE.test(w)) { showResults(w); return; }   // 中文没有对应词条 → 走反查列表
+    view.innerHTML = `<div class="hello"><h2>没找到 “${esc(w)}”</h2>
+      <p>这个词典收录了 77 万个词条，可能是拼写有误，或者它是特别生僻的词。</p></div>`;
+    history.pushState({ w }, '', '?w=' + encodeURIComponent(w));
+    return;
+  }
+  render(data.entry);
+  history.pushState({ w }, '', '?w=' + encodeURIComponent(w));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------------- 渲染词条 ---------------- */
+const POS_RE = /^([a-z]+\.)\s*(.*)$/is;
+
+function renderZh(text) {
+  const lines = (text || '').split('\n').map(s => s.trim()).filter(Boolean);
+  if (!lines.length) return '<li class="empty">暂无中文释义</li>';
+  return lines.map(line => {
+    const net = /^\[网络\]/.test(line);
+    const m = line.match(POS_RE);
+    let pos = '', body = line, note = '';
+    if (net) {
+      const nt = line.match(/^(\[[^\]]{1,6}\])\s*(.*)$/);
+      if (nt) { note = nt[1]; body = nt[2]; }
+    } else if (m) {
+      pos = m[1]; body = m[2];
+      // 行首 / 行尾的 [医]、[化] 之类小标签单独拿出来
+      const lead = body.match(/^(\[[^\]]{1,6}\])\s*(.*)$/);
+      if (lead) { note = lead[1]; body = lead[2]; }
+      const tail = body.match(/\s*(\[[^\]]{1,6}\])\s*$/);
+      if (tail) { note = tail[1]; body = body.replace(tail[1], '').trim(); }
+    }
+    return `<li class="${net ? 'net' : ''}">
+      ${pos ? `<span class="pos">${esc(pos)}</span>` : ''}
+      <span>${esc(body)}${note ? `<span class="note">${esc(note)}</span>` : ''}</span>
+    </li>`;
+  }).join('');
+}
+
+function render(e) {
+  current = e;
+  document.title = e.word + ' · 小小词典';
+  const starred = stars.includes(e.word.toLowerCase());
+
+  const tags = [];
+  if (e.oxford) tags.push('<span class="tag ox">牛津 3000</span>');
+  e.tags.forEach(t => tags.push(`<span class="tag exam">${esc(t)}</span>`));
+  if (e.collins) tags.push(`<span class="tag stars">${'★'.repeat(e.collins)}${'☆'.repeat(5 - e.collins)}</span>`);
+  const rank = [e.bnc, e.frq].filter(n => n > 0).sort((a, b) => a - b)[0];
+  if (rank && rank < 30000) tags.push(`<span class="tag">词频 #${rank}</span>`);
+
+  const forms = (e.forms || []).filter(f => f.key !== '0' && f.key !== '1');
+  const formsHtml = forms.length ? `
+    <div class="sect"><h3>词形变化</h3>
+      <div class="forms">${forms.map(f => `
+        <div class="form"><span class="k">${esc(f.label)}</span>
+          <a class="v linkword" data-w="${esc(f.word)}">${esc(f.word)}</a></div>`).join('')}
+      </div></div>` : '';
+
+  const variants = (e.variants || []).length ? `
+    <div class="sect"><h3>其他写法</h3>
+      <div class="variants">${e.variants.map(v =>
+        `<a class="chip linkword" data-w="${esc(v.word)}">${esc(v.word)}</a>`).join('')}
+      </div></div>` : '';
+
+  const rel = e.relation ? e.relation.label : '';
+  const lemma = e.lemma ? `
+    <div class="lemma">${rel ? `它是 <b class="linkword" data-w="${esc(e.lemma.word)}">${esc(e.lemma.word)}</b> 的${esc(rel)}` : `原形是 <b class="linkword" data-w="${esc(e.lemma.word)}">${esc(e.lemma.word)}</b>`}
+      ${e.lemma.phonetic ? `<span class="phon" style="font-size:.95rem">/${esc(e.lemma.phonetic)}/</span>` : ''}
+      <span>点单词可以看它的完整释义</span></div>` : '';
+
+  const allDef = (e.definition || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const defLines = allDef.slice(0, 10);
+  const defMore = allDef.length - defLines.length;
+
+  view.innerHTML = `
+    <article class="card">
+      <div class="card-head">
+        <div style="min-width:0">
+          <h1 class="headword">${esc(e.word)}</h1>
+          <div class="pron">
+            ${e.phonetic ? `<span class="phon">/${esc(e.phonetic)}/</span>` : ''}
+            <button class="speak" id="speak-word" title="点一下听美式发音">美式发音</button>
+          </div>
+        </div>
+        <div class="star">
+          <button class="btn-ghost ${starred ? 'on' : ''}" id="star-toggle">${starred ? '⭐ 已收藏' : '☆ 收藏'}</button>
+        </div>
+      </div>
+
+      ${tags.length ? `<div class="tags">${tags.join('')}</div>` : ''}
+      ${lemma}
+
+      <div class="sect"><h3>中文释义</h3>
+        <ul class="zh">${renderZh(e.translation)}</ul>
+      </div>
+
+      ${defLines.length ? `
+      <details class="enbox">
+        <summary>英文解释 · 点开看原文</summary>
+        <div class="en">${defLines.map(l => `<div class="line">${esc(l)}</div>`).join('')}
+          ${defMore > 0 ? `<div class="line" style="color:var(--ink-faint)">…… 还有 ${defMore} 条，这个词典收录的释义比较全</div>` : ''}</div>
+      </details>` : ''}
+
+      ${formsHtml}
+      ${variants}
+
+      <div class="footnote">💡 点带虚线的词可以直接跳过去；收藏和历史存在这台电脑的浏览器里。</div>
+    </article>`;
+
+  $('#speak-word').onclick = () => playWord(e.word);
+  prefetchWord(e.word);                          // 先把这个词的音频取到，点下去立刻出声
+  $('#star-toggle').onclick = () => toggleStar(e.word, e.translation);
+  view.querySelectorAll('.linkword').forEach(el => {
+    el.addEventListener('click', ev => { ev.preventDefault(); openWord(el.dataset.w); });
+  });
+}
+
+/* ---------------- 收藏 ---------------- */
+function toggleStar(word, translation) {
+  const key = word.toLowerCase();
+  if (stars.includes(key)) {
+    stars = stars.filter(x => x !== key);
+    toast('已取消收藏');
+  } else {
+    stars = [key, ...stars];
+    toast('已收藏 ⭐');
+    LS.set('star-data', { ...(LS.get('star-data', {})), [key]: translation || '' });
+  }
+  LS.set('stars', stars);
+  updateStarCount();
+  const btn = $('#star-toggle');
+  if (btn) {
+    const on = stars.includes(key);
+    btn.classList.toggle('on', on);
+    btn.textContent = on ? '⭐ 已收藏' : '☆ 收藏';
+  }
+}
+
+function updateStarCount() {
+  $('#star-count').textContent = stars.length ? stars.length : '';
+}
+updateStarCount();
+
+/* ---------------- 抽屉 ---------------- */
+function openDrawer(title, items, empty) {
+  $('#drawer-title').textContent = title;
+  const list = $('#drawer-list');
+  list.innerHTML = items.length
+    ? items.map(it => `<button class="item" data-w="${esc(it.word)}">
+        <b>${esc(it.word)}</b><span>${esc(it.gloss || '')}</span></button>`).join('')
+    : `<div class="empty">${esc(empty)}</div>`;
+  list.querySelectorAll('.item').forEach(b => b.onclick = () => {
+    closeDrawer(); openWord(b.dataset.w);
+  });
+  $('#drawer').classList.add('open');
+}
+function closeDrawer() { $('#drawer').classList.remove('open'); }
+document.querySelectorAll('[data-close]').forEach(el => el.onclick = closeDrawer);
+
+$('#star-btn').onclick = () => {
+  const glosses = LS.get('star-data', {});
+  openDrawer('⭐ 我的收藏', stars.map(w => ({ word: w, gloss: (glosses[w] || '').split('\n')[0] })),
+    '还没有收藏。查词的时候点右上角「☆ 收藏」，孩子喜欢的词就会留在这里。');
+};
+
+/* ---------------- 回首页 ---------------- */
+/* 点左上角「📖 小小词典」回到首页：清空搜索框、收起联想、还原网址和标题。 */
+function goHome() {
+  input.value = '';
+  $('#clear').style.display = 'none';
+  closeSuggest();
+  if (location.search) history.pushState({}, '', location.pathname);   // 已经在家就不重复压栈
+  home();
+  input.focus();
+}
+$('#brand').onclick = goHome;
+$('#brand').addEventListener('keydown', e => {          // 键盘也能用（Tab 到它再回车）
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); }
+});
+
+/* ---------------- 首页 ---------------- */
+async function home() {
+  document.title = '小小词典';
+  view.innerHTML = `
+    <div class="hello">
+      <h2>今天想查哪个词？</h2>
+      <p>输入英文单词，下面会边打边出结果；输入中文也能反查（比如「家」）。点「美式发音」听发音，点右上角 A+ 放大字号。</p>
+      <div class="starter">
+        <button class="chip" id="lucky">🎲 随便来一个</button>
+        ${recent.length ? '<button class="chip" id="hist">🕘 最近查过</button>' : ''}
+      </div>
+      <div class="section-label">从这里开始</div>
+      <div class="grid" id="grid"></div>
+    </div>`;
+  if (recent.length) $('#hist').onclick = () => openDrawer('🕘 最近查过',
+    recent.map(w => ({ word: w, gloss: '' })), '');
+  $('#lucky').onclick = async () => {
+    const r = await fetch('/api/random'); const d = await r.json(); openWord(d.word);
+  };
+  const r = await fetch('/api/starter');
+  const d = await r.json();
+  $('#grid').innerHTML = d.items.map(it =>
+    `<button class="mini" data-w="${esc(it.word)}"><b>${esc(it.word)}</b><span>${esc(it.gloss)}</span></button>`
+  ).join('');
+  $('#grid').querySelectorAll('.mini').forEach(b => b.onclick = () => openWord(b.dataset.w));
+}
+
+/* ---------------- 启动 ---------------- */
+window.addEventListener('popstate', () => {
+  const p = new URLSearchParams(location.search);
+  const w = p.get('w'), q = p.get('q');
+  if (w) openWord(w);
+  else if (q) showResults(q, false);
+  else { input.value = ''; home(); }
+});
+
+(function boot() {
+  const p = new URLSearchParams(location.search);
+  const w = p.get('w'), q = p.get('q');
+  if (w) { input.value = w; openWord(w); }
+  else if (q) { showResults(q, false); }
+  else { home(); }
+  input.focus();
+})();
+</script>
+</body>
+</html>
