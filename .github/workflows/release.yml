@@ -27,12 +27,14 @@ jobs:
         run: |
           mkdir -p data
           echo "Downloading ecdict.csv..."
-          curl -L -o data/ecdict.csv https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv
+          curl -fL --retry 5 --retry-delay 3 -o data/ecdict.csv https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv
+          ls -lh data/ecdict.csv
 
       - name: Build and clean dictionary database
         run: |
-          python build_db.py
+          python3 build_db.py
           ls -lh data/ecdict.db
+          python3 -c "import sqlite3; con = sqlite3.connect('data/ecdict.db'); count = con.cursor().execute('SELECT count(*) FROM entries').fetchone()[0]; print(f'Entries verified: {count}'); assert count > 700000"
 
       - name: Package release artifact
         id: package
