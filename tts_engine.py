@@ -32,7 +32,9 @@ MODEL_FILES = {
     "int8": "kokoro-v1.0.int8.onnx",   # 88MB，省内存，音质略有损失
 }
 
-DEFAULT_VOICE = "af_heart"             # 美式女声；其它可选 af_bella / am_michael / am_fenrir ...
+DEFAULT_VOICE = "af_heart"             # 默认美式女声
+DEFAULT_VOICE_US = "af_heart"          # 美式女声
+DEFAULT_VOICE_UK = "bf_emma"           # 英式女声（清晰温和，适合儿童教学）
 DEFAULT_SPEED = 0.92                   # 给小孩听，稍微放慢一点
 MAX_CACHE_FILES = 5000                 # 缓存文件上限，超了按最久未用清理
 
@@ -53,8 +55,10 @@ def model_path():
     return os.path.join(MODEL_DIR, MODEL_FILES.get(model_kind(), MODEL_FILES["fp32"]))
 
 
-def voice_name():
-    return os.environ.get("KIDDICT_VOICE", DEFAULT_VOICE)
+def voice_name(lang_type="us"):
+    if lang_type in ("uk", "gb", "en-gb"):
+        return os.environ.get("KIDDICT_VOICE_UK", DEFAULT_VOICE_UK)
+    return os.environ.get("KIDDICT_VOICE_US") or os.environ.get("KIDDICT_VOICE", DEFAULT_VOICE_US)
 
 
 def speed():
@@ -79,15 +83,17 @@ def status():
 
 
 def _patch_phonemizer(kokoro):
-    """把一个常驻的 EspeakBackend 塞进 tokenizer，省掉每次 1 秒的重复初始化。"""
+    """把常驻的 EspeakBackend 塞进 tokenizer，省掉每次 1 秒的重复初始化。"""
     from phonemizer.backend import EspeakBackend
 
-    backend = EspeakBackend("en-us", preserve_punctuation=True, with_stress=True)
+    backend_us = EspeakBackend("en-us", preserve_punctuation=True, with_stress=True)
+    backend_gb = EspeakBackend("en-gb", preserve_punctuation=True, with_stress=True)
     vocab = kokoro.tokenizer.vocab
 
     def phonemize(text, lang="en-us", norm=True):
         if norm:
             text = text.strip()
+        backend = backend_gb if lang in ("en-gb", "gb", "uk") else backend_us
         phonemes = backend.phonemize([text])[0]
         return "".join(p for p in phonemes if p in vocab).strip()
 
@@ -166,25 +172,32 @@ def _to_wav(samples, rate):
     return buf.getvalue()
 
 
-def synthesize(text, voice=None):
+def synthesize(text, voice=None, lang_type=None):
     """合成一段音频，返回 WAV 字节。"""
     text = (text or "").strip()[:200]
     if not text:
         raise TTSError("空的发音内容")
 
     engine = _load()
-    voice = voice or voice_name()
+    if not voice:
+        voice = voice_name(lang_type or "us")
+
+    # 根据音色或语言参数自动选择对应模型语言
+    is_uk = (lang_type in ("uk", "gb", "en-gb")) or (voice.startswith("b"))
+    lang = "en-gb" if is_uk else "en-us"
+
     with _lock:                      # espeak 后端不是线程安全的，串行调用
         try:
-            samples, rate = engine.create(text, voice=voice, speed=speed(), lang="en-us")
+            samples, rate = engine.create(text, voice=voice, speed=speed(), lang=lang)
         except AssertionError as exc:  # 不认识的音色名
             raise TTSError("音色 %r 不可用：%s" % (voice, exc)) from exc
     return _to_wav(samples, rate)
 
 
-def cached(text, voice=None):
+def cached(text, voice=None, lang_type=None):
     """优先读磁盘缓存；返回 (wav 字节, 是否命中缓存)。"""
-    voice = voice or voice_name()
+    if not voice:
+        voice = voice_name(lang_type or "us")
     path = _cache_path(text, voice)
 
     if os.path.isfile(path):
@@ -197,7 +210,7 @@ def cached(text, voice=None):
         except OSError:
             pass
 
-    data = synthesize(text, voice)
+    data = synthesize(text, voice=voice, lang_type=lang_type)
 
     os.makedirs(CACHE_DIR, exist_ok=True)
     tmp = path + ".tmp"

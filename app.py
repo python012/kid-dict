@@ -32,6 +32,42 @@ STATIC_DIR = os.path.join(BASE, "static")
 HIGH = "\U0010FFFF"          # 前缀查询的字符串上界
 CJK = re.compile(r"[\u3400-\u9fff]")
 
+# 音标清洗与国际音标 (IPA) 规范化
+_RE_CYRILLIC_SCHWA = re.compile(r"ә")
+_RE_CYRILLIC_EPS = re.compile(r"[єε]")
+_RE_BSLASH = re.compile(r"\\\\+:|\\\\+")
+_RE_CARET = re.compile(r"\^")
+_RE_COLON = re.compile(r"(?<=[a-zA-Zəɛɜɔɑɒuʊiɪʌ])\:")
+_VOWELS = set("aeiouɑæɐɑːɒɔəeɪiːɪʊuːʌɜːɛøœʏ" + "əeioʊu")
+
+
+def clean_phonetic(p: str) -> str:
+    """修复历史数据中的坏字符并将老式 DJ 符号规范为现代国际音标 (IPA)。"""
+    if not p:
+        return ""
+    p = p.strip()
+    if (p.startswith("/") and p.endswith("/")) or (p.startswith("[") and p.endswith("]")):
+        p = p[1:-1].strip()
+    p = _RE_BSLASH.sub(lambda m: "ɜː" if ":" in m.group(0) else "ɜ", p)
+    p = _RE_CARET.sub("ɡ", p)
+    p = _RE_CYRILLIC_SCHWA.sub("ə", p)
+    p = _RE_CYRILLIC_EPS.sub("ɛ", p)
+    if "j" in p:
+        chars = list(p)
+        n = len(chars)
+        for i in range(n):
+            if chars[i] == "j":
+                nxt = next((chars[k] for k in range(i + 1, n) if chars[k] not in " '.,ˈˌː"), None)
+                if nxt is None or nxt not in _VOWELS:
+                    chars[i] = "ʊ"
+        p = "".join(chars)
+    p = _RE_COLON.sub("ː", p)
+    if p.startswith(".") or p.startswith(","):
+        p = "ˌ" + p[1:]
+    p = re.sub(r"(?<=[a-zA-Zəɛɜɔɑɒuʊiɪʌ])[.,](?=[a-zA-Zəɛɜɔɑɒuʊiɪʌˈ])", "ˌ", p)
+    return p.replace("'", "ˈ").replace("әu", "əʊ").replace("əu", "əʊ").replace("ei", "eɪ").strip()
+
+
 TAG_LABELS = [
     ("zk", "中考"), ("gk", "高考"), ("cet4", "四级"), ("cet6", "六级"),
     ("ky", "考研"), ("toefl", "托福"), ("ielts", "雅思"), ("gre", "GRE"),
@@ -60,7 +96,7 @@ def db():
     return con
 
 
-COLUMNS = ("word, phonetic, definition, translation, pos, collins, oxford, "
+COLUMNS = ("word, phonetic, phonetic_us, phonetic_uk, definition, translation, pos, collins, oxford, "
            "tag, bnc, frq, exchange, detail, audio")
 
 
@@ -68,6 +104,9 @@ def row_to_entry(r):
     if r is None:
         return None
     e = dict(r)
+    # 确保音标整洁规范
+    if e.get("phonetic"):
+        e["phonetic"] = clean_phonetic(e["phonetic"])
     e["forms"], e["relation"] = parse_forms(e.get("exchange") or "")
     e["tags"] = [zh for en, zh in TAG_LABELS if en in (e.get("tag") or "").split()]
     e["lemma"] = None
@@ -297,9 +336,16 @@ def search(con, q, limit=30):
 
 
 def summarize(r):
+    p_us = (r["phonetic_us"] or "").strip() if "phonetic_us" in r.keys() else ""
+    p_uk = (r["phonetic_uk"] or "").strip() if "phonetic_uk" in r.keys() else ""
+    p_raw = (r["phonetic"] or "").strip() if "phonetic" in r.keys() else ""
+    p_clean = clean_phonetic(p_raw) if p_raw else ""
+    display_p = p_us or p_uk or p_clean
     return {
         "word": r["word"],
-        "phonetic": r["phonetic"] or "",
+        "phonetic": display_p,
+        "phonetic_us": p_us,
+        "phonetic_uk": p_uk,
         "gloss": gloss_of(r),
         "tags": [zh for en, zh in TAG_LABELS if en in (r["tag"] or "").split()],
         "collins": r["collins"] or 0,
@@ -329,8 +375,17 @@ def word_detail(con, w):
     if lemma_word and lemma_word.lower() != e["word"].lower():
         lr = fetch(con, lemma_word)
         if lr is not None:
-            e["lemma"] = {"word": lr["word"], "phonetic": lr["phonetic"] or "",
-                          "gloss": gloss_of(lr)}
+            p_us = (lr["phonetic_us"] or "").strip() if "phonetic_us" in lr.keys() else ""
+            p_uk = (lr["phonetic_uk"] or "").strip() if "phonetic_uk" in lr.keys() else ""
+            p_raw = (lr["phonetic"] or "").strip() if "phonetic" in lr.keys() else ""
+            display_p = p_us or p_uk or clean_phonetic(p_raw)
+            e["lemma"] = {
+                "word": lr["word"],
+                "phonetic": display_p,
+                "phonetic_us": p_us,
+                "phonetic_uk": p_uk,
+                "gloss": gloss_of(lr),
+            }
 
     # 同形异构：去掉符号后相同的其他写法（long-time / long time / longtime）
     sw_key = "".join(ch for ch in e["word"].lower() if ch.isalnum())
@@ -396,7 +451,7 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"))
 
     # ---------- 发音 ----------
-    def _tts(self, word, voice):
+    def _tts(self, word, voice, lang_type="us"):
         word = (word or "").strip()
         if os.environ.get("KIDDICT_TTS", "on").lower() in ("off", "0", "no", "false"):
             self._json({"ok": False, "error": "发音已关闭"}, 503)
@@ -410,7 +465,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             import tts_engine
-            audio, hit = tts_engine.cached(word, voice or None)
+            audio, hit = tts_engine.cached(word, voice or None, lang_type=lang_type)
         except Exception as exc:  # noqa: BLE001  —— 没装引擎/合成失败都退回系统语音
             self._json({"ok": False, "error": str(exc), "fallback": "speechSynthesis"}, 503)
             return
@@ -438,7 +493,7 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/starter":
                 self._json({"items": suggestions(db())})
             elif path == "/api/tts":
-                self._tts(arg("w"), arg("v"))
+                self._tts(arg("w"), arg("v"), arg("type", "us"))
             elif path in ("/", "/index.html"):
                 self._file("index.html")
             else:

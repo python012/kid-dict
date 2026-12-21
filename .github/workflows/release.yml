@@ -1,0 +1,97 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build Pre-indexed Package & Create Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download ECDICT dictionary data
+        run: |
+          mkdir -p data
+          echo "Downloading ecdict.csv..."
+          curl -L -o data/ecdict.csv https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv
+
+      - name: Build and clean dictionary database
+        run: |
+          python build_db.py
+          ls -lh data/ecdict.db
+
+      - name: Package release artifact
+        id: package
+        run: |
+          VERSION="${{ github.ref_name }}"
+          if [ -z "$VERSION" ] || [ "$VERSION" = "main" ]; then
+            VERSION="v1.0.0"
+          fi
+          ARCHIVE_NAME="kid-dict-${VERSION}.tar.gz"
+
+          # 打包开箱即用的发布包（包含已生成的 ecdict.db，不包含 66MB 的原始 csv 源码）
+          rm -f data/ecdict.csv
+          tar -czf "${ARCHIVE_NAME}" \
+            --exclude=".git*" \
+            --exclude=".venv" \
+            --exclude="__pycache__" \
+            --exclude="data/models" \
+            --exclude="data/tts-cache" \
+            --exclude="data/logs" \
+            *
+
+          # 计算 SHA256 哈希值
+          SHA256=$(sha256sum "${ARCHIVE_NAME}" | awk '{print $1}')
+          echo "archive_name=${ARCHIVE_NAME}" >> $GITHUB_OUTPUT
+          echo "sha256=${SHA256}" >> $GITHUB_OUTPUT
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+
+          echo "=================================================="
+          echo "发布包: ${ARCHIVE_NAME}"
+          echo "SHA256: ${SHA256}"
+          echo "=================================================="
+
+          # 写入 GitHub Actions 页面摘要，方便一键复制给 Homebrew Formula
+          cat <<EOF >> $GITHUB_STEP_SUMMARY
+          ### 🎉 发布包构建完成！
+
+          - **版本**: \`${VERSION}\`
+          - **文件名**: \`${ARCHIVE_NAME}\`
+          - **SHA256**: \`${SHA256}\`
+
+          #### 🍺 Homebrew Formula 配置参考：
+          \`\`\`ruby
+          url "https://github.com/python012/kid-dict/releases/download/${VERSION}/${ARCHIVE_NAME}"
+          sha256 "${SHA256}"
+          \`\`\`
+          EOF
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.package.outputs.archive_name }}
+          name: 小小词典 · 本地版 ${{ steps.package.outputs.version }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            ### 📖 小小词典 · 本地版发布包
+
+            本发布包内已**预置清洗完毕并建好索引的完整数据库 (`data/ecdict.db`)**，下载解压后无需再等待建库，开箱即用。
+
+            - **SHA256**: `${{ steps.package.outputs.sha256 }}`
+            - **下载后使用**: 解压后双击 `启动小小词典.command`，或双击 `安装自动启动.command`。

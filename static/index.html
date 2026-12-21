@@ -79,6 +79,76 @@ header{
 
 /* ============ 搜索区 ============ */
 main{max-width:56rem; margin:0 auto; padding:1.6rem 1.15rem 0}
+
+/* ============ 查词历史弹窗 ============ */
+.history-panel{
+  display:flex; flex-direction:column; height:100%;
+}
+.history-head{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:.75rem; padding-bottom:.65rem; border-bottom:1px solid var(--line);
+}
+.history-head h3{
+  margin:0; font-size:1.05rem; color:var(--ink); font-weight:600;
+  display:flex; align-items:center; gap:.45rem; letter-spacing:.02em;
+}
+.hist-badge{
+  font-size:.74rem; color:var(--ink-faint); font-weight:400;
+  background:var(--paper); border:1px solid var(--line); padding:.05rem .45rem; border-radius:999px;
+}
+.head-actions{display:flex; align-items:center; gap:.4rem}
+.hist-clear{
+  border:1px solid var(--line); background:var(--paper); font-size:.76rem; color:var(--ink-soft);
+  cursor:pointer; padding:.22rem .55rem; border-radius:6px; transition:.15s;
+}
+.hist-clear:hover{color:var(--accent); border-color:var(--accent); background:var(--accent-soft)}
+.modal-close{
+  border:none; background:transparent; font-size:1.15rem; color:var(--ink-faint);
+  cursor:pointer; padding:.2rem .4rem; border-radius:6px; transition:.15s; line-height:1;
+}
+.modal-close:hover{color:var(--accent); background:var(--accent-soft)}
+
+.history-list{flex:1; display:flex; flex-direction:column; gap:.25rem; overflow-y:auto; padding-right:.2rem}
+.hist-item{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:.48rem .7rem; border-radius:10px; cursor:pointer;
+  transition:.12s; border:1px solid transparent;
+}
+.hist-item:hover{background:var(--paper); border-color:var(--line)}
+.hist-item.active{background:var(--teal-soft); border-color:transparent}
+.hist-item.active .hist-word{color:var(--teal); font-weight:600}
+.hist-word{
+  font-family:var(--font-en); font-size:1.02rem; color:var(--ink);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.hist-item:hover .hist-word{color:var(--accent)}
+.hist-del{
+  opacity:0; border:none; background:transparent; color:var(--ink-faint);
+  font-size:1.1rem; line-height:1; width:1.35rem; height:1.35rem; border-radius:5px;
+  display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
+  transition:.12s; margin-left:.4rem; flex-shrink:0;
+}
+.hist-item:hover .hist-del{opacity:1}
+.hist-del:hover{background:var(--accent-soft); color:var(--accent)}
+
+.hist-empty{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:3.5rem 1rem; color:var(--ink-faint); font-size:.85rem; text-align:center;
+}
+.hist-empty span{font-size:2rem; margin-bottom:.5rem; opacity:.4}
+
+.history-foot{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-top:.75rem; padding-top:.65rem; border-top:1px solid var(--line);
+}
+.hist-pbtn{
+  border:1px solid var(--line); background:var(--paper); color:var(--ink-soft);
+  font-size:.76rem; padding:.25rem .6rem; border-radius:6px; cursor:pointer; transition:.15s;
+}
+.hist-pbtn:hover:not(:disabled){border-color:var(--accent); color:var(--accent)}
+.hist-pbtn:disabled{opacity:.35; cursor:not-allowed}
+.hist-pinfo{font-size:.75rem; color:var(--ink-faint); font-family:var(--font-zh)}
+
 .searchwrap{position:relative; margin-bottom:1.5rem}
 .searchbox{
   display:flex; align-items:center; gap:.7rem; background:var(--paper-2);
@@ -151,15 +221,23 @@ main{max-width:56rem; margin:0 auto; padding:1.6rem 1.15rem 0}
   font-size:3.4rem; letter-spacing:-.01em; word-break:break-word;
 }
 .headword .dim{color:var(--ink-faint); font-weight:400}
-.pron{display:flex; align-items:center; gap:.55rem; margin-top:.55rem; flex-wrap:wrap}
+.pron{display:flex; align-items:center; gap:.75rem; margin-top:.6rem; flex-wrap:wrap}
+.pron-box{
+  display:inline-flex; align-items:center; gap:.65rem;
+  padding:.28rem .36rem .28rem .72rem;
+  border:1px solid #d5c3b2;
+  border-color:color-mix(in srgb, var(--line) 65%, var(--ink-soft));
+  border-radius:12px;
+  background:var(--paper-2);
+}
 .phon{font-family:var(--font-en); font-size:1.15rem; color:var(--ink-soft)}
 .speak{
   /* 青绿系，但把饱和度调淡：往纸色里兑一点，日夜模式都自动适配 */
   border:1px solid var(--line); background:var(--paper);
   color: var(--teal);                                          /* 老浏览器兜底 */
   color: color-mix(in srgb, var(--teal) 70%, var(--paper));    /* 兑淡后的青绿 */
-  padding:.34rem .82rem; border-radius:12px;                   /* 圆润小长方形，宽度随文字 */
-  font-family:var(--font-zh); font-size:.86rem; line-height:1.15; letter-spacing:.02em;
+  padding:.28rem .65rem; border-radius:8px;                    /* 圆润小长方形，宽度随文字 */
+  font-family:var(--font-zh); font-size:.82rem; line-height:1.15; letter-spacing:.02em;
   white-space:nowrap; cursor:pointer; transition:.15s;
 }
 .speak:hover{background:var(--teal-soft); border-color:var(--teal); color:var(--teal)}
@@ -295,6 +373,7 @@ details.enbox[open] summary::before{transform:rotate(90deg)}
       <button class="tool" id="fs-down" title="字小一点">A−</button>
       <button class="tool" id="fs-up" title="字大一点">A+</button>
       <button class="tool" id="star-btn" title="我的收藏">⭐<span class="lbl" id="star-count"></span></button>
+      <button class="tool" id="history-btn" title="查词历史">🕒<span class="lbl" id="hist-count"></span></button>
       <button class="tool" id="theme-btn" title="白天 / 夜间">🌙</button>
     </div>
   </div>
@@ -313,6 +392,27 @@ details.enbox[open] summary::before{transform:rotate(90deg)}
 
   <div id="view"></div>
 </main>
+
+<div class="drawer" id="history-modal">
+  <div class="mask" data-close-hist></div>
+  <aside class="panel">
+    <div class="history-panel">
+      <div class="history-head">
+        <h3>🕒 查词历史 <span class="hist-badge" id="hist-badge">0</span></h3>
+        <div class="head-actions">
+          <button class="hist-clear" id="hist-clear" title="清空全部历史">清空</button>
+          <button class="modal-close" data-close-hist title="关闭">✕</button>
+        </div>
+      </div>
+      <div class="history-list" id="hist-list"></div>
+      <div class="history-foot" id="hist-foot">
+        <button class="hist-pbtn" id="hist-prev" title="上一页">‹ 上一页</button>
+        <span class="hist-pinfo" id="hist-pinfo">1 / 1</span>
+        <button class="hist-pbtn" id="hist-next" title="下一页">下一页 ›</button>
+      </div>
+    </div>
+  </aside>
+</div>
 
 <div class="drawer" id="drawer">
   <div class="mask" data-close></div>
@@ -394,14 +494,14 @@ function pickVoice(lang) {
 
 /* ---------------- 发音 ---------------- */
 /* 英文优先用服务端的 Kokoro 神经发音（/api/tts），拿不到再退回系统语音。
-   打开词条页就预取音频，孩子点「美式发音」的时候通常已经准备好了。 */
-const wordAudio = new Map();     // word -> Promise<ArrayBuffer|null>
+   打开词条页就预取音频，孩子点发音按钮的时候通常已经准备好了。 */
+const wordAudio = new Map();     // key (type:word) -> Promise<ArrayBuffer|null>
 let audioEl = null, audioUrl = null;
 
-function prefetchWord(word) {
-  const key = word.toLowerCase();
+function prefetchWord(word, type = 'us') {
+  const key = `${type}:${word.toLowerCase()}`;
   if (!wordAudio.has(key)) {
-    wordAudio.set(key, fetch('/api/tts?w=' + encodeURIComponent(word))
+    wordAudio.set(key, fetch(`/api/tts?w=${encodeURIComponent(word)}&type=${type}`)
       .then(r => (r.ok ? r.arrayBuffer() : null))
       .catch(() => null)
       .then(buf => { if (!buf) wordAudio.delete(key); return buf; }));   // 失败不缓存，之后还能重试
@@ -410,17 +510,17 @@ function prefetchWord(word) {
   return wordAudio.get(key);
 }
 
-async function playWord(word) {
-  const btn = $('#speak-word');
+async function playWord(word, type = 'us', btn = null) {
   if (btn) btn.classList.add('busy');
-  const buf = await prefetchWord(word);
+  const buf = await prefetchWord(word, type);
   if (btn) btn.classList.remove('busy');
-  if (!buf) { speak(word); return; }              // 引擎没装 / 合成失败 → 系统语音
+  const fallbackLang = type === 'uk' ? 'en-GB' : 'en-US';
+  if (!buf) { speak(word, fallbackLang); return; }              // 引擎没装 / 合成失败 → 系统语音
   try { if (audioEl) audioEl.pause(); } catch (e) {}
   if (audioUrl) URL.revokeObjectURL(audioUrl);          // 别让旧音频占着内存
   audioUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
   audioEl = new Audio(audioUrl);
-  audioEl.play().catch(() => speak(word));
+  audioEl.play().catch(() => speak(word, fallbackLang));
 }
 
 function speak(text, lang = 'en-US', rate = 0.85) {
@@ -570,8 +670,10 @@ async function openWord(w) {
   closeSuggest();
   input.value = w;
   $('#clear').style.display = 'block';
-  recent = [w, ...recent.filter(x => x.toLowerCase() !== w.toLowerCase())].slice(0, 60);
+  recent = [w, ...recent.filter(x => x.toLowerCase() !== w.toLowerCase())].slice(0, 1000);
   LS.set('history', recent);
+  histPage = 1;
+  updateHistoryBtnCount();
 
   const r = await fetch('/api/word?w=' + encodeURIComponent(w));
   const data = await r.json();
@@ -617,6 +719,7 @@ function renderZh(text) {
 
 function render(e) {
   current = e;
+  updateHistoryBtnCount();
   document.title = e.word + ' · 小小词典';
   const starred = stars.includes(e.word.toLowerCase());
 
@@ -642,24 +745,49 @@ function render(e) {
       </div></div>` : '';
 
   const rel = e.relation ? e.relation.label : '';
+  const lemmaPhon = (e.lemma && (e.lemma.phonetic_us || e.lemma.phonetic || '')) || '';
   const lemma = e.lemma ? `
     <div class="lemma">${rel ? `它是 <b class="linkword" data-w="${esc(e.lemma.word)}">${esc(e.lemma.word)}</b> 的${esc(rel)}` : `原形是 <b class="linkword" data-w="${esc(e.lemma.word)}">${esc(e.lemma.word)}</b>`}
-      ${e.lemma.phonetic ? `<span class="phon" style="font-size:.95rem">/${esc(e.lemma.phonetic)}/</span>` : ''}
+      ${lemmaPhon ? `<span class="phon" style="font-size:.95rem">/${esc(lemmaPhon)}/</span>` : ''}
       <span>点单词可以看它的完整释义</span></div>` : '';
 
   const allDef = (e.definition || '').split('\n').map(s => s.trim()).filter(Boolean);
   const defLines = allDef.slice(0, 10);
   const defMore = allDef.length - defLines.length;
 
+  const pronParts = [];
+  if (e.phonetic_uk) {
+    pronParts.push(`
+      <div class="pron-box">
+        <span class="phon">/${esc(e.phonetic_uk)}/</span>
+        <button class="speak speak-btn" data-type="uk" title="听英式发音">英式发音</button>
+      </div>`);
+  }
+  if (e.phonetic_us) {
+    pronParts.push(`
+      <div class="pron-box">
+        <span class="phon">/${esc(e.phonetic_us)}/</span>
+        <button class="speak speak-btn" data-type="us" title="听美式发音">美式发音</button>
+      </div>`);
+  } else if (e.phonetic && !e.phonetic_uk) {
+    pronParts.push(`
+      <div class="pron-box">
+        <span class="phon">/${esc(e.phonetic)}/</span>
+        <button class="speak speak-btn" data-type="us" title="听发音">发音</button>
+      </div>`);
+  } else if (!e.phonetic_uk) {
+    pronParts.push(`
+      <div class="pron-box">
+        <button class="speak speak-btn" data-type="us" title="听发音">发音</button>
+      </div>`);
+  }
+
   view.innerHTML = `
     <article class="card">
       <div class="card-head">
         <div style="min-width:0">
           <h1 class="headword">${esc(e.word)}</h1>
-          <div class="pron">
-            ${e.phonetic ? `<span class="phon">/${esc(e.phonetic)}/</span>` : ''}
-            <button class="speak" id="speak-word" title="点一下听美式发音">美式发音</button>
-          </div>
+          <div class="pron">${pronParts.join('')}</div>
         </div>
         <div class="star">
           <button class="btn-ghost ${starred ? 'on' : ''}" id="star-toggle">${starred ? '⭐ 已收藏' : '☆ 收藏'}</button>
@@ -686,8 +814,11 @@ function render(e) {
       <div class="footnote">💡 点带虚线的词可以直接跳过去；收藏和历史存在这台电脑的浏览器里。</div>
     </article>`;
 
-  $('#speak-word').onclick = () => playWord(e.word);
-  prefetchWord(e.word);                          // 先把这个词的音频取到，点下去立刻出声
+  view.querySelectorAll('.speak-btn').forEach(btn => {
+    btn.onclick = () => playWord(e.word, btn.dataset.type || 'us', btn);
+  });
+  prefetchWord(e.word, 'us');
+  if (e.phonetic_uk) prefetchWord(e.word, 'uk');
   $('#star-toggle').onclick = () => toggleStar(e.word, e.translation);
   view.querySelectorAll('.linkword').forEach(el => {
     el.addEventListener('click', ev => { ev.preventDefault(); openWord(el.dataset.w); });
@@ -720,7 +851,144 @@ function updateStarCount() {
 }
 updateStarCount();
 
+/* ---------------- 查词历史弹窗 ---------------- */
+let histPage = 1;
+const HIST_PER_PAGE = 10;
+
+function updateHistoryBtnCount() {
+  const el = $('#hist-count');
+  if (el) el.textContent = recent.length ? (recent.length > 99 ? '99+' : recent.length) : '';
+}
+
+function renderHistory() {
+  const currentWord = current ? current.word : '';
+  const total = recent.length;
+  const badge = $('#hist-badge');
+  if (badge) badge.textContent = total;
+
+  const totalPages = Math.max(1, Math.ceil(total / HIST_PER_PAGE));
+  if (histPage > totalPages) histPage = totalPages;
+  if (histPage < 1) histPage = 1;
+
+  const listEl = $('#hist-list');
+  const footEl = $('#hist-foot');
+  const clearBtn = $('#hist-clear');
+
+  if (!total) {
+    if (clearBtn) clearBtn.style.display = 'none';
+    if (footEl) footEl.style.display = 'none';
+    if (listEl) {
+      listEl.innerHTML = `
+        <div class="hist-empty">
+          <span>🕒</span>
+          <div>暂无查词历史</div>
+          <div style="font-size:.75rem; margin-top:.3rem; opacity:.75">查过的词会自动记在这里</div>
+        </div>`;
+    }
+    return;
+  }
+
+  if (clearBtn) clearBtn.style.display = 'block';
+
+  const start = (histPage - 1) * HIST_PER_PAGE;
+  const pageItems = recent.slice(start, start + HIST_PER_PAGE);
+
+  if (listEl) {
+    listEl.innerHTML = pageItems.map(w => {
+      const isActive = currentWord && w.toLowerCase() === currentWord.toLowerCase();
+      return `
+        <div class="hist-item ${isActive ? 'active' : ''}" data-w="${esc(w)}" title="${esc(w)}">
+          <span class="hist-word">${esc(w)}</span>
+          <button class="hist-del" data-del="${esc(w)}" title="删除此记录">×</button>
+        </div>`;
+    }).join('');
+
+    listEl.querySelectorAll('.hist-item').forEach(el => {
+      el.onclick = () => {
+        closeHistoryModal();
+        openWord(el.dataset.w);
+      };
+    });
+    listEl.querySelectorAll('.hist-del').forEach(btn => {
+      btn.onclick = ev => {
+        ev.stopPropagation();
+        deleteHistoryItem(btn.dataset.del);
+      };
+    });
+  }
+
+  // 分页展示
+  if (footEl) {
+    if (totalPages > 1) {
+      footEl.style.display = 'flex';
+      $('#hist-pinfo').textContent = `${histPage} / ${totalPages}`;
+      $('#hist-prev').disabled = (histPage <= 1);
+      $('#hist-next').disabled = (histPage >= totalPages);
+    } else {
+      footEl.style.display = 'none';
+    }
+  }
+}
+
+function deleteHistoryItem(w) {
+  recent = recent.filter(x => x.toLowerCase() !== w.toLowerCase());
+  LS.set('history', recent);
+  updateHistoryBtnCount();
+  const totalPages = Math.max(1, Math.ceil(recent.length / HIST_PER_PAGE));
+  if (histPage > totalPages) histPage = totalPages;
+  renderHistory();
+}
+
+function openHistoryModal() {
+  renderHistory();
+  $('#history-modal').classList.add('open');
+}
+
+function closeHistoryModal() {
+  $('#history-modal').classList.remove('open');
+}
+
+function initHistoryEvents() {
+  $('#history-btn').onclick = openHistoryModal;
+  document.querySelectorAll('[data-close-hist]').forEach(el => el.onclick = closeHistoryModal);
+
+  const prevBtn = $('#hist-prev');
+  const nextBtn = $('#hist-next');
+  const clearBtn = $('#hist-clear');
+
+  if (prevBtn) {
+    prevBtn.onclick = () => {
+      if (histPage > 1) {
+        histPage--;
+        renderHistory();
+      }
+    };
+  }
+  if (nextBtn) {
+    nextBtn.onclick = () => {
+      const totalPages = Math.ceil(recent.length / HIST_PER_PAGE);
+      if (histPage < totalPages) {
+        histPage++;
+        renderHistory();
+      }
+    };
+  }
+  if (clearBtn) {
+    clearBtn.onclick = () => {
+      if (!recent.length) return;
+      if (!window.confirm('确定要清空全部查词历史吗？\n清空后将无法恢复。')) return;
+      recent = [];
+      LS.set('history', recent);
+      histPage = 1;
+      renderHistory();
+      updateHistoryBtnCount();
+      toast('查词历史已清空');
+    };
+  }
+}
+
 /* ---------------- 抽屉 ---------------- */
+
 function openDrawer(title, items, empty) {
   $('#drawer-title').textContent = title;
   const list = $('#drawer-list');
@@ -759,20 +1027,19 @@ $('#brand').addEventListener('keydown', e => {          // 键盘也能用（Tab
 
 /* ---------------- 首页 ---------------- */
 async function home() {
+  current = null;
+  updateHistoryBtnCount();
   document.title = '小小词典';
   view.innerHTML = `
     <div class="hello">
       <h2>今天想查哪个词？</h2>
-      <p>输入英文单词，下面会边打边出结果；输入中文也能反查（比如「家」）。点「美式发音」听发音，点右上角 A+ 放大字号。</p>
+      <p>输入英文单词，下面会边打边出结果；输入中文也能反查（比如「家」）。支持英式与美式双发音，点右上角 A+ 放大字号。</p>
       <div class="starter">
         <button class="chip" id="lucky">🎲 随便来一个</button>
-        ${recent.length ? '<button class="chip" id="hist">🕘 最近查过</button>' : ''}
       </div>
       <div class="section-label">从这里开始</div>
       <div class="grid" id="grid"></div>
     </div>`;
-  if (recent.length) $('#hist').onclick = () => openDrawer('🕘 最近查过',
-    recent.map(w => ({ word: w, gloss: '' })), '');
   $('#lucky').onclick = async () => {
     const r = await fetch('/api/random'); const d = await r.json(); openWord(d.word);
   };
@@ -794,6 +1061,8 @@ window.addEventListener('popstate', () => {
 });
 
 (function boot() {
+  initHistoryEvents();
+  updateHistoryBtnCount();
   const p = new URLSearchParams(location.search);
   const w = p.get('w'), q = p.get('q');
   if (w) { input.value = w; openWord(w); }
