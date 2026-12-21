@@ -15,7 +15,7 @@ A minimalist English-Chinese dictionary that runs in your browser — ad-free, f
 - **Offline neural TTS**: built on [Kokoro-82M](https://github.com/hexgrad/kokoro) (Apache-2.0, CPU inference), with one-click authentic American (`af_heart`) and British (`bf_emma`) pronunciation
 - **Live autocomplete & typo tolerance**: instant suggestions while typing, plus smart spelling correction (`recieve` → did you mean `receive`)
 - **Chinese reverse lookup**: type 「家」 and press Enter to see home / family / furniture… re-ranked by sense
-- **Full entry view**: phonetics, large Chinese definitions, part-of-speech tags, English definitions, exam tags (Zhongkao / Gaokao / CET-4/6 / Postgraduate / IELTS, etc.), Collins stars, and inflected forms (click dashed words to jump)
+- **Full entry view**: phonetics, large Chinese definitions, part-of-speech tags, English definitions, exam tags (Zhongkao / Gaokao / CET-4/6 / Postgraduate / IELTS, etc.), Collins stars, inflected forms (click dashed words to jump), and a one-click link to verify the entry on Cambridge Dictionary
 - **History & favorites**: right-top drawer with full lookup history, bottom pagination, hover-to-delete single items, and clear-all confirmation; ⭐ favorites and history are stored locally in the browser
 - **Learning-friendly UI**: `A+ / A−` font scaling with persistence, and 🌙 day/night themes
 

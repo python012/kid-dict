@@ -306,6 +306,14 @@ details.enbox[open] summary::before{transform:rotate(90deg)}
 .lemma b{font-family:var(--font-en); font-size:1.1rem}
 
 .variants{display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.4rem}
+.ext-verify{margin-top:1.15rem}
+.ext-link{
+  display:inline-flex; align-items:center; gap:.35rem;
+  font-size:.86rem; color:var(--teal); text-decoration:none;
+  padding:.32rem .7rem; border:1px solid var(--line); border-radius:10px;
+  background:var(--paper-2); transition:.15s;
+}
+.ext-link:hover{color:var(--accent); border-color:var(--accent); background:var(--accent-soft)}
 .footnote{margin-top:1.6rem; font-size:.8rem; color:var(--ink-faint); line-height:1.6}
 
 /* ============ 收藏 / 历史 抽屉 ============ */
@@ -754,6 +762,8 @@ function render(e) {
   const allDef = (e.definition || '').split('\n').map(s => s.trim()).filter(Boolean);
   const defLines = allDef.slice(0, 10);
   const defMore = allDef.length - defLines.length;
+  const cambridgeUrl = 'https://dictionary.cambridge.org/dictionary/english/' +
+    encodeURIComponent(e.word.trim().toLowerCase().replace(/\s+/g, '-'));
 
   const pronParts = [];
   if (e.phonetic_uk) {
@@ -810,6 +820,10 @@ function render(e) {
 
       ${formsHtml}
       ${variants}
+
+      <div class="ext-verify">
+        <a class="ext-link" href="${cambridgeUrl}" target="_blank" rel="noopener noreferrer" title="打开剑桥词典查看权威释义与例句">在剑桥词典中查证 ↗</a>
+      </div>
 
       <div class="footnote">💡 点带虚线的词可以直接跳过去；收藏和历史存在这台电脑的浏览器里。</div>
     </article>`;
