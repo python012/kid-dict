@@ -21,3 +21,6 @@ __pycache__/
 .DS_Store
 *.swp
 *~
+
+# ---- Agent 协作与说明（本地专属，不入库） ----
+agents.md
