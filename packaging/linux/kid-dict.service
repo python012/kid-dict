@@ -1,0 +1,15 @@
+[Unit]
+Description=小小词典 · 本地版
+Requires=kid-dict.socket
+After=network.target
+
+[Service]
+Type=simple
+# 把下面的目录改成你实际存放 kid-dict 的路径
+WorkingDirectory=%h/kid-dict
+ExecStart=/usr/bin/env python3 %h/kid-dict/app.py --no-browser --idle-exit 600
+Restart=on-failure
+
+[Install]
+Also=kid-dict.socket
+WantedBy=default.target

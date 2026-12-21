@@ -1,0 +1,14 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.py[cod]
+.DS_Store
+.github
+agents.md
+data/ecdict.csv
+data/ecdict.db
+data/models
+data/tts-cache
+data/logs
+data/voice-samples

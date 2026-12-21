@@ -1,0 +1,7 @@
+# 小小词典 · 容器 / 跨平台发音依赖
+#
+# 只锁定核心直接依赖，onnxruntime / numpy 由 pip 按当前平台自动选择 wheel，
+# 避免 macOS 锁死版本在 Linux / Windows / arm64 上解析失败。
+kokoro-onnx==0.4.7
+onnxruntime>=1.20.1
+numpy>=2.0.2

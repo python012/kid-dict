@@ -12,6 +12,7 @@
 """
 
 import argparse
+import errno
 import json
 import os
 import random
@@ -88,7 +89,9 @@ def db():
     """每个线程一个连接，SQLite 打开几乎零成本。"""
     con = getattr(_local, "con", None)
     if con is None:
-        con = sqlite3.connect(DB_PATH, uri="file:%s?mode=ro" % DB_PATH, check_same_thread=False)
+        from pathlib import Path
+        db_uri = Path(DB_PATH).resolve().as_uri() + "?mode=ro"
+        con = sqlite3.connect(db_uri, uri=True, check_same_thread=False)
         con.row_factory = sqlite3.Row
         con.execute("PRAGMA cache_size=-32000")   # 32MB page cache
         con.execute("PRAGMA temp_store=MEMORY")
@@ -570,9 +573,30 @@ def launchd_socket(name="Listeners"):
         libc.free(fds)
 
 
+def systemd_socket():
+    """若由 systemd socket activation 启动，返回它通过 fd 3 传入的监听 socket。"""
+    pid = os.environ.get("LISTEN_PID")
+    fds = os.environ.get("LISTEN_FDS")
+    try:
+        if pid and fds and int(pid) == os.getpid() and int(fds) >= 1:
+            return socket.socket(fileno=3)
+    except (ValueError, OSError):
+        pass
+    return None
+
+
 def make_server(args):
-    """普通模式自己 bind 端口；launchd 模式接管它给的那个 socket。"""
+    """普通模式自己 bind 端口；launchd / systemd 模式接管它们给的 socket。"""
     if not args.launchd_socket:
+        sock = systemd_socket()
+        if sock is not None:
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler, bind_and_activate=False)
+            httpd.socket.close()
+            httpd.socket = sock
+            httpd.server_address = sock.getsockname()
+            httpd.server_name = httpd.server_address[0]
+            httpd.server_port = httpd.server_address[1]
+            return httpd
         return ThreadingHTTPServer((args.host, args.port), Handler)
 
     fd = launchd_socket(args.launchd_socket)
@@ -618,7 +642,7 @@ def main():
         if args.launchd_socket:
             sys.exit("无法从 launchd 接管监听 socket：%s\n"
                      "这个参数只在 launchd 按需启动时使用；手动启动请去掉它。" % exc)
-        if getattr(exc, "errno", None) == 48:          # EADDRINUSE
+        if getattr(exc, "errno", None) == errno.EADDRINUSE:
             sys.exit("端口 %d 已经被占用了。\n"
                      "· 装过「安装自动启动.command」的话，端口由系统托管，"
                      "直接打开 http://127.0.0.1:%d/ 即可，不用再手动启动；\n"

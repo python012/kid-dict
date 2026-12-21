@@ -1,0 +1,13 @@
+services:
+  kid-dict:
+    image: ghcr.io/python012/kid-dict:latest
+    build: .
+    container_name: kid-dict
+    ports:
+      - "8765:8765"
+    volumes:
+      - kid-dict-tts-cache:/app/data/tts-cache
+    restart: unless-stopped
+
+volumes:
+  kid-dict-tts-cache:

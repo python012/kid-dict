@@ -1,0 +1,9 @@
+[Unit]
+Description=小小词典 · 本地版（按需唤醒 Socket）
+
+[Socket]
+ListenStream=127.0.0.1:8765
+Accept=no
+
+[Install]
+WantedBy=sockets.target
