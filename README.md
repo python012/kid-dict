@@ -1,5 +1,7 @@
 # 📖 小小词典 · 本地版
 
+[English](README_EN.md) | **简体中文**
+
 一个跑在浏览器上的极简英汉词典，无广告、纯离线、毫秒响应。数据来自开源项目 [ECDICT](https://github.com/skywind3000/ECDICT)（77 万词条，MIT 许可）。
 
 <p align="center">
