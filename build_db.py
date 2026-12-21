@@ -155,6 +155,8 @@ def try_generate_ipa(db_path: str) -> None:
     con.close()
     print("✓ 英美双音标自动补全完成")
 
+
+def strip_word(s: str) -> str:
     """与 ECDICT 的 stripword 一致：去掉非字母数字字符并转小写。"""
     return "".join(ch for ch in s if ch.isalnum()).lower()
 
