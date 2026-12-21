@@ -493,7 +493,7 @@ function pickVoice(lang) {
 }
 
 /* ---------------- 发音 ---------------- */
-/* 英文优先用服务端的 Kokoro 神经发音（/api/tts），拿不到再退回系统语音。
+/* 英文优先用服务端的 Kokoro 神经网络语音合成发音（/api/tts），拿不到再退回系统语音。
    打开词条页就预取音频，孩子点发音按钮的时候通常已经准备好了。 */
 const wordAudio = new Map();     // key (type:word) -> Promise<ArrayBuffer|null>
 let audioEl = null, audioUrl = null;

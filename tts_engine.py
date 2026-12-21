@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""小小词典 · 本地神经发音引擎（Kokoro-82M / Apache-2.0 / 纯离线）
+"""小小词典 · 本地神经网络语音合成发音引擎（Kokoro-82M / Apache-2.0 / 纯离线）
 
 为什么不用浏览器自带的 speechSynthesis：
     音色完全取决于系统里装了哪些语音。Chrome 在 macOS 上经常会拿中文语音去念
