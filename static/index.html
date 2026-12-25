@@ -306,7 +306,7 @@ details.enbox[open] summary::before{transform:rotate(90deg)}
 .lemma b{font-family:var(--font-en); font-size:1.1rem}
 
 .variants{display:flex; flex-wrap:wrap; gap:.45rem; margin-top:.4rem}
-.ext-verify{margin-top:1.15rem}
+.ext-verify{margin-top:1.15rem; display:flex; flex-wrap:wrap; gap:.5rem}
 .ext-link{
   display:inline-flex; align-items:center; gap:.35rem;
   font-size:.86rem; color:var(--teal); text-decoration:none;
@@ -314,6 +314,7 @@ details.enbox[open] summary::before{transform:rotate(90deg)}
   background:var(--paper-2); transition:.15s;
 }
 .ext-link:hover{color:var(--accent); border-color:var(--accent); background:var(--accent-soft)}
+.ext-link img{width:16px; height:16px; flex:0 0 auto; border-radius:3px}
 .footnote{margin-top:1.6rem; font-size:.8rem; color:var(--ink-faint); line-height:1.6}
 
 /* ============ 收藏 / 历史 抽屉 ============ */
@@ -764,6 +765,8 @@ function render(e) {
   const defMore = allDef.length - defLines.length;
   const cambridgeUrl = 'https://dictionary.cambridge.org/dictionary/english/' +
     encodeURIComponent(e.word.trim().toLowerCase().replace(/\s+/g, '-'));
+  const bingUrl = 'https://cn.bing.com/dict/search?q=' +
+    encodeURIComponent(e.word.trim().toLowerCase()) + '&qs=n&form=Z9LH5';
 
   const pronParts = [];
   if (e.phonetic_uk) {
@@ -822,7 +825,8 @@ function render(e) {
       ${variants}
 
       <div class="ext-verify">
-        <a class="ext-link" href="${cambridgeUrl}" target="_blank" rel="noopener noreferrer" title="打开剑桥词典查看权威释义与例句">在剑桥词典中查证 ↗</a>
+        <a class="ext-link" href="${cambridgeUrl}" target="_blank" rel="noopener noreferrer" title="打开剑桥词典查看权威释义与例句"><img src="/cambridge-favicon.ico" alt="">在剑桥词典中查证 ↗</a>
+        <a class="ext-link" href="${bingUrl}" target="_blank" rel="noopener noreferrer" title="打开必应词典查看释义与例句"><img src="/bing-favicon.ico" alt="">在必应词典中查证 ↗</a>
       </div>
 
       <div class="footnote">💡 点带虚线的词可以直接跳过去；收藏和历史存在这台电脑的浏览器里。</div>
