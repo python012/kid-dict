@@ -8,6 +8,19 @@ A minimalist English-Chinese dictionary that runs in your browser — ad-free, f
   <img src="shots/word.png" width="760" alt="Kid Dict interface preview">
 </p>
 
+## For Parents: A Big-Screen Dictionary to Share with Kids
+
+This is a great little dictionary for **parents to quickly look up words for their kids on a large local computer monitor**:
+
+- **Big-screen friendly**: single centered column with large bold Chinese definitions, comfortable to read together on a living-room PC or at a desk; `A+` / `A−` let you zoom the text even larger for farther viewing.
+- **Instant and always ready**: runs locally with millisecond lookups, so there is no waiting for ads or loading when a child asks "What does this word mean?" It works offline and never shows unrelated content or ads.
+- **Authentic UK/US pronunciation**: British and American IPA phonetics are listed separately; one click on "英式发音" or "美式发音" plays offline neural TTS, so parents do not need to demonstrate the pronunciation themselves.
+- **One-click verification**: jump to Cambridge Dictionary or Bing Dictionary to compare authoritative definitions and examples (each link carries its site icon for easy recognition).
+- **Safe for kids**: history and favorites stay only in this computer's browser, with no network upload and no data collection; they can be cleared at any time.
+- **Ready in one step**: open `http://127.0.0.1:8765/` in a browser and press `F11` (or `⌃⌘F` on macOS) for full screen — a clean big-screen dictionary.
+
+Great for: looking up new words while reading picture books or doing English homework together, listening to pronunciation before bed, and reviewing the day's words from the lookup history.
+
 ## Features
 
 - **1–2 ms lookups**: pure Python standard-library backend with zero third-party dependencies, fully offline, no ads, no network calls, no data collection
@@ -15,7 +28,7 @@ A minimalist English-Chinese dictionary that runs in your browser — ad-free, f
 - **Offline neural TTS**: built on [Kokoro-82M](https://github.com/hexgrad/kokoro) (Apache-2.0, CPU inference), with one-click authentic American (`af_heart`) and British (`bf_emma`) pronunciation
 - **Live autocomplete & typo tolerance**: instant suggestions while typing, plus smart spelling correction (`recieve` → did you mean `receive`)
 - **Chinese reverse lookup**: type 「家」 and press Enter to see home / family / furniture… re-ranked by sense
-- **Full entry view**: phonetics, large Chinese definitions, part-of-speech tags, English definitions, exam tags (Zhongkao / Gaokao / CET-4/6 / Postgraduate / IELTS, etc.), Collins stars, inflected forms (click dashed words to jump), and a one-click link to verify the entry on Cambridge Dictionary
+- **Full entry view**: phonetics, large Chinese definitions, part-of-speech tags, English definitions, exam tags (Zhongkao / Gaokao / CET-4/6 / Postgraduate / IELTS, etc.), Collins stars, inflected forms (click dashed words to jump), and one-click links to verify the entry on Cambridge Dictionary / Bing Dictionary (with site icons)
 - **History & favorites**: right-top drawer with full lookup history, bottom pagination, hover-to-delete single items, and clear-all confirmation; ⭐ favorites and history are stored locally in the browser
 - **Learning-friendly UI**: `A+ / A−` font scaling with persistence, and 🌙 day/night themes
 
